@@ -70,10 +70,23 @@ class XMLComponent(ABC):
                 all_fields.extend(cls._FIELDS)
 
         for attr_name, path, converter, default in all_fields:
-            print(f"Also the tag is {self.tag} and the element is {self.element} and the path is {path}")
+            print(f"Also the tag is {self.tag} and the element is {self.element} and the path is {path} and the attr name is {attr_name}")
             self._parse_and_set_attr(attr_name, path, converter, default, self.tag)
 
     def _parse_and_set_attr(self, attr_name, path, converter, default, elemName):
+        if(elemName == "point"):
+            print("this part works")
+            xVal = self.element.get("x")
+            yVal = self.element.get("y")
+            setattr(self, f"{elemName}_x", float(xVal))
+            setattr(self, f"{elemName}_y", float(yVal))
+        if(attr_name == "material"):
+            print(path)
+            actualElement = self.element.find(path)
+            if actualElement is None:
+                return
+            materialDensity = actualElement.attrib.get("density")
+            setattr(self, f"{elemName}_density", float(materialDensity))
         if(attr_name == "position"):
             actualElement = self.element.find(path)
             if actualElement is None:
@@ -102,7 +115,7 @@ class XMLComponent(ABC):
 
                 if(attr_name == "material"):
                     density = actualElement.attrib.get("density")
-                    setattr(self, f"bbodyTube_density", density)
+                    setattr(self, f"bbodyTube_density", float(density))
 
                 setattr(self, f"bbodyTube_{id}_Number", XMLComponent.bodyTubeNumbah)
                 XMLComponent.bodyTubeNumbah += 1
@@ -114,7 +127,7 @@ class XMLComponent(ABC):
             if(attr_name == "material"):
                 actualElement = self.element.find(path)
                 density = actualElement.attrib.get("density")
-                setattr(self, f"coupler_density", density)
+                setattr(self, f"coupler_density", float(density))
 
         """Finds text in XML, converts it, and sets it as an attribute."""
         raw_value = self.element.findtext(path)
@@ -179,7 +192,12 @@ class Subcomponent(XMLComponent):
             component_factory(e, element) for e in self.findall('./subcomponents/*')
         ]
 
+        self.finpoints: List[XMLComponent] = [
+            component_factory(e, element) for e in self.findall('./finpoints/*')
+        ]
+
     def getDictVals(self, element, parent) -> dict:
+        self.trueParent = parent
         self.rocketpyElems = {}
         
         for stage in self.subcomponents:
@@ -209,8 +227,32 @@ class Bulkhead(Subcomponent):
     ]
 
     def getDictVals(self, element, parent) -> dict:
+        self.trueParent = parent
+        print("bulkhead density:")
+        print(self.bulkhead_density)
+
+
+        if(self.outerradius == 0):
+            nextParent = self
+            while(True):
+                nextParent = nextParent.trueParent
+                if(nextParent is None):
+                    print("mission failed, we'll get em next time")
+                    break
+
+                radius = getattr(nextParent, "innerradius", None)
+
+                if(radius is not None and radius != 0):
+                    self.outerradius = radius
+                    break
+
+        print("outer radius bulkhead:")
+        print(self.outerradius)
+
+        altMass = math.pi * (self.outerradius ** 2) * self.length * self.bulkhead_density
+        
         self.rocketpyElems = {
-            f"bulkhead_{self.id}_mass": self.overridemass
+            f"bulkhead_{self.id}_mass": self.overridemass if self.overridemass != 0 else altMass,
         }
         
         for stage in self.subcomponents:
@@ -240,6 +282,7 @@ class ShockCord(Subcomponent):
     ]
 
     def getDictVals(self, element, parent) -> dict:
+        self.trueParent = parent
         self.rocketpyElems = {
             f"shockCord_{self.id}_mass": self.overridemass
         }
@@ -271,8 +314,26 @@ class TubeCoupler(Subcomponent):
 
 
     def getDictVals(self, element, parent) -> dict:
+        self.trueParent = parent
         density = int(float(self.coupler_density))
-        alt_mass = density * math.pi * self.length * (self.outerradius ** 2 - (self.outerradius - self.thickness) ** 2)
+
+        if(self.outerradius == 0):
+            nextParent = self
+            while(True):
+                nextParent = nextParent.trueParent
+                if(nextParent is None):
+                    print("mission failed, we'll get em next time")
+                    break
+
+                radius = getattr(nextParent, "innerradius", None)
+
+                if(radius is not None and radius != 0):
+                    self.outerradius = radius
+                    break
+
+        self.innerradius = self.outerradius - self.thickness
+
+        alt_mass = density * math.pi * self.length * (self.outerradius ** 2 - (self.innerradius) ** 2)
 
         self.rocketpyElems = {
             f"coupler_{self.id}_mass": self.overridemass,
@@ -312,6 +373,7 @@ class Parachute(Subcomponent):
     ]
 
     def getDictVals(self, element, parent) -> dict:
+        self.trueParent = parent
         triggerVal = None
         if(self.deployevent == "ejection" or self.deployevent == "apogee"):
             triggerVal = "apogee"
@@ -356,24 +418,18 @@ class RailButton(Subcomponent):
         ('rail_id', './id', str, "-1"),
     ]
 
-    def getDictVals(self) -> dict:
-        print("Hello railbutton here")
-        print(f"parent is {self.parent}")
-        return {
-            f"rail_{self.rail_id}_position": self.position,
-            f"rail_{self.rail_id}_positionType": self.railbutton_positionType,
-            f"rail_{self.rail_id}_angle": self.angleoffset,
-            f"rail_{self.rail_id}_mass": self.overridemass,
-            f"rail_{self.rail_id}_count": self.instancecount,
-            f"rail_{self.rail_id}_separation": self.instanceseparation
-        }
-
     def getDictVals(self, element, parent) -> dict:
+        self.trueParent = parent
         print("Hello railbutton here")
         print(f"parent is {self.parent}")
+
+        railPos = self.position
+
+        if(f"rail_{self.rail_id}_positionType" == "top"):
+            railPos = self.parent.position + self.position
 
         self.rocketpyElems = {
-            f"rail_{self.rail_id}_position": self.position,
+            f"rail_{self.rail_id}_position": railPos,
             f"rail_{self.rail_id}_positionType": self.railbutton_positionType,
             f"rail_{self.rail_id}_angle": self.angleoffset,
             f"rail_{self.rail_id}_mass": self.overridemass,
@@ -398,6 +454,7 @@ class MotorConfig(Subcomponent):
     ]
 
     def getDictVals(self, element, parent) -> dict:        
+        self.trueParent = parent
         if hasattr(self, "motorconfiguration_isDefaultMotor"):
             return {
                 "motor_config_id": self.motorconfiguration_motorIDConfig,
@@ -422,6 +479,7 @@ class MassComponent(Subcomponent):
     ]
 
     def getDictVals(self, element, parent) -> dict:
+        self.trueParent = parent
         self.rocketpyElems = {
             f"addedMass_{self.id}": self.mass,
         }
@@ -455,6 +513,7 @@ class InnerTube(Subcomponent):
     ]
 
     def getDictVals(self, element, parent) -> dict:
+        self.trueParent = parent
         self.rocketpyElems = {
                 f"innerTube_{self.id}_mass": self.overridemass
             }
@@ -497,7 +556,12 @@ class TrapezoidFinSet(Subcomponent):
     ]
 
     def getDictVals(self, element, parent) -> dict:
+        self.trueParent = parent
         print(f"Alright, the value is {self.trapezoidfinset_positionType}")
+
+        if(self.mass == 0):
+            raise ValueError("fin mass for trapezoidal fins doesn't exist yet")
+
         self.rocketpyElems = {
             "fin_sweep_length": self.sweeplength,
             "fin_cant_angle": self.cant,
@@ -527,25 +591,61 @@ class FreeformFinSet(Subcomponent):
         ('instancecount', './instancecount', int, 1),
         ('fincount', './fincount', int, 0),
         ('position', './position', XMLComponent.get_float, 0.0),
+        ('thickness', './thickness', XMLComponent.get_float, 0.0),
+        ('material', './material', str, 'Unknown'),
+        ('tabheight', './tabheight', XMLComponent.get_float, 0.0),
+        ('tablength', './tablength', XMLComponent.get_float, 0.0),
     ]
 
-    def getDictVals(self, element, parent) -> dict:
-        print(f"Alright, the value is {self.freeformfinset_positionType}")
-        return {
-            "fin_position": self.position,
-            "num_fins": self.fincount,
-            "fin_type": "freeform",
-            "fin_position_version": self.freeformfinset_positionType,
-        }
+    def calculate_mass(self, points, thickness, density, num_fins, tab_height=0, tab_length=0):
+
+        # Calculate fin planform area using the shoelace formula
+        fin_area = 0.0
+
+        for i in range(len(points)):
+            x1, y1 = points[i]
+            x2, y2 = points[(i + 1) % len(points)]
+
+            fin_area += x1 * y2 - x2 * y1
+
+        fin_area = abs(fin_area) / 2
+
+        # Additional rectangular tab area
+        tab_area = tab_height * tab_length
+
+        # Total volume and mass
+        area_per_fin = fin_area + tab_area
+        volume_per_fin = area_per_fin * thickness
+
+        total_volume = volume_per_fin * num_fins
+
+        return total_volume * density
 
     def getDictVals(self, element, parent) -> dict:
+        self.trueParent = parent
         print(f"Alright, the value is {self.freeformfinset_positionType}")
+
+
+        self.points = []
+
+        for finpoint in self.finpoints:
+            self.points.append([finpoint.point_x, finpoint.point_y])
+
+        print(self.points)
+
+
+        altMass = self.calculate_mass(self.points, self.thickness, self.freeformfinset_density, self.fincount, self.tabheight, self.tablength)
+
         self.rocketpyElems = {
             "fin_position": self.position,
             "num_fins": self.fincount,
             "fin_type": "freeform",
             "fin_position_version": self.freeformfinset_positionType,
+            "mass": altMass,
+            "points": self.points
         }
+
+        print(f"the number of finpoints is {len(self.finpoints)}")
         
         for stage in self.subcomponents:
             if stage is None:
@@ -555,6 +655,11 @@ class FreeformFinSet(Subcomponent):
                 self.rocketpyElems.update(stage.getDictVals(stage.element, self))
 
         return self.rocketpyElems
+
+@register_component('point')
+class FinPoint(Subcomponent):
+    _FIELDS = [
+    ]
 
 @register_component('centeringring')
 class CenteringRing(Subcomponent):
@@ -575,8 +680,33 @@ class CenteringRing(Subcomponent):
     ]
 
     def getDictVals(self, element, parent) -> dict:
+        self.trueParent = parent
+
+        if(self.outerradius == 0):
+            nextParent = self
+            while(True):
+                nextParent = nextParent.trueParent
+                if(nextParent is None):
+                    print("mission failed, we'll get em next time")
+                    break
+
+                radius = getattr(nextParent, "innerradius", None)
+
+                if(radius is not None and radius != 0):
+                    print(f"ok radius we got for inner was {radius}")
+                    self.outerradius = radius
+                    break
+
+
+        print("Outer radius:", self.outerradius)
+        print("Inner radius:", self.innerradius)
+        print("Length:", self.length)
+        print("Density:", self.centeringring_density)
+
+        altMass = math.pi * self.centeringring_density * self.length * (self.outerradius ** 2 - self.innerradius ** 2)
+        
         self.rocketpyElems = {
-            f"centeringRing_{self.id}_mass": self.overridemass
+            f"centeringRing_{self.id}_mass": self.overridemass if self.overridemass != 0 else altMass
         }    
         
         for stage in self.subcomponents:
@@ -599,6 +729,7 @@ class Bottail(Subcomponent):
     ]
 
     def getDictVals(self, element, parent) -> dict:
+        self.trueParent = parent
         self.rocketpyElems = {
             "boattail_length": self.length,
             "boattail_bottom_radius": self.aftradius

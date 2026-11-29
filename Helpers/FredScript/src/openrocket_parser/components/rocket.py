@@ -29,6 +29,7 @@ class Rocket(XMLComponent):
 
 
     def getDictVals(self, element, parent) -> dict:
+        self.trueParent = parent
         self.rocketpyElems = {}
         self.stages = [component_factory(e, element) for e in self.findall('./subcomponents/*')]
 

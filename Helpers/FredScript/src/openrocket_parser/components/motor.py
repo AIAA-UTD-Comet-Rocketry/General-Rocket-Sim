@@ -20,6 +20,7 @@ class Motor(XMLComponent):
     ]
 
     def getDictVals(self, element, parent) -> dict:        
+        self.trueParent = parent
         self.rocketpyElems = {
             "motor_name": self.designation,
             "motor_diameter": self.diameter,
@@ -54,6 +55,7 @@ class MotorMount(XMLComponent):
             print("ATTENTION: THERE ARE MULTIPLE MOTORS! Thus, the dictionary mapping the right values may only pick one of the motors! Please change your openrocket to only contain one motor. Or don't, we'll handle it still by selecting whichever was labeled as the current one!")
 
     def getDictVals(self, element, parent) -> dict:        
+        self.trueParent = parent
         self.rocketpyElems = {
             f"motor_{self.id}_length": self.length
         }

@@ -19,7 +19,8 @@ class BodyTube(Subcomponent):
         ('id', './id', str, 'none'),
         ('length', './length', XMLComponent.get_float, 0),
         ('mass', './overridemass', XMLComponent.get_float, 0),
-        ('radius', './radius', XMLComponent.get_float, 0)
+        ('radius', './radius', XMLComponent.get_float, 0),
+        ('thickness', './thickness', XMLComponent.get_float, 0)
     ]
 
 
@@ -31,7 +32,10 @@ class BodyTube(Subcomponent):
             self.motormount = component_factory(motor_mount_element, element)
 
     def getDictVals(self, element, parent) -> dict:
+        self.trueParent = parent
         density = int(float(self.bbodyTube_density))
+
+        self.innerradius = self.radius - self.thickness
 
         alt_mass = density * math.pi * self.length * (self.radius ** 2 - (self.radius - self.thickness) ** 2)
         
