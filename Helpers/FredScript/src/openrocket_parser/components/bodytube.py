@@ -30,15 +30,24 @@ class BodyTube(Subcomponent):
         if motor_mount_element is not None:
             self.motormount = component_factory(motor_mount_element, element)
 
-    def getDictVals(self) -> dict:
+    def getDictVals(self, element, parent) -> dict:
         density = int(float(self.bbodyTube_density))
 
         alt_mass = density * math.pi * self.length * (self.radius ** 2 - (self.radius - self.thickness) ** 2)
         
-        return {
+        self.rocketpyElems = {
             "rocket_radius": self.radius,
             f"bodyTube_{self.id}_length": self.length,
             f"bodyTube_{self.id}_mass": self.mass,
             f"bodyTube_{self.id}_altMass": alt_mass if self.mass == 0 else 0,
             f"bodyTube_{self.id}_density": density
         }
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
+
+        return self.rocketpyElems

@@ -22,10 +22,15 @@ class Rocket(XMLComponent):
 
 
     def __init__(self, element: Element, parent):
-        self.rocketpyElems = {}
         super().__init__(element, parent)
 
-        self.stages = [component_factory(e, element) for e in self.findall('.//stage//')]
+
+        self.getDictVals(element, None)
+
+
+    def getDictVals(self, element, parent) -> dict:
+        self.rocketpyElems = {}
+        self.stages = [component_factory(e, element) for e in self.findall('./subcomponents/*')]
 
         self.stages.extend([component_factory(e, element) for e in self.findall('.//motorconfiguration')])
 
@@ -41,8 +46,6 @@ class Rocket(XMLComponent):
                 print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
             else:
                 print(f"Element is: {stage.element}")
-                self.rocketpyElems.update(stage.getDictVals())
-                print(f"The elements at this stage are: {stage.getDictVals()}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
 
-    def getDictVals(self) -> dict:
-        return {}
+        return self.rocketpyElems

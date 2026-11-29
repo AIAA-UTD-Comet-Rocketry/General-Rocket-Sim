@@ -19,13 +19,21 @@ class Motor(XMLComponent):
         ('length', './/length', XMLComponent.get_float, 0.0),
     ]
 
-    def getDictVals(self) -> dict:
-        return {
+    def getDictVals(self, element, parent) -> dict:        
+        self.rocketpyElems = {
             "motor_name": self.designation,
             "motor_diameter": self.diameter,
             "motor_length": self.length
-
         }
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
+
+        return self.rocketpyElems
 
 @register_component('motormount')
 class MotorMount(XMLComponent):
@@ -45,13 +53,16 @@ class MotorMount(XMLComponent):
         if(len(self.motors) > 1):
             print("ATTENTION: THERE ARE MULTIPLE MOTORS! Thus, the dictionary mapping the right values may only pick one of the motors! Please change your openrocket to only contain one motor. Or don't, we'll handle it still by selecting whichever was labeled as the current one!")
 
-    def getDictVals(self) -> dict:
-        # triggerVal = None
-        # if(self.deployevent == "ejection" or self.deployevent == "apogee"):
-        #     triggerVal = "apogee"
-        # elif(self.deployevent == "altitude"):
-        #     triggerVal = self.deployaltitude
-        return {
-            # f"motor_{self.id}_diameter": self.cd,
+    def getDictVals(self, element, parent) -> dict:        
+        self.rocketpyElems = {
             f"motor_{self.id}_length": self.length
         }
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
+
+        return self.rocketpyElems

@@ -135,7 +135,7 @@ class XMLComponent(ABC):
         return self.element.findall(path)
     
     @abstractmethod
-    def getDictVals(self) -> dict:
+    def getDictVals(self, element, parent) -> dict:
         pass
 
     @staticmethod
@@ -179,9 +179,18 @@ class Subcomponent(XMLComponent):
             component_factory(e, element) for e in self.findall('./subcomponents/*')
         ]
 
-    def getDictVals(self) -> dict:
-        return {}
+    def getDictVals(self, element, parent) -> dict:
+        self.rocketpyElems = {}
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
 
+        return self.rocketpyElems
+    
 @register_component('bulkhead')
 class Bulkhead(Subcomponent):
     _FIELDS = [
@@ -199,10 +208,20 @@ class Bulkhead(Subcomponent):
         ('outerradius', './outerradius', XMLComponent.get_float, 0.0),
     ]
 
-    def getDictVals(self) -> dict:
-        return {
+    def getDictVals(self, element, parent) -> dict:
+        self.rocketpyElems = {
             f"bulkhead_{self.id}_mass": self.overridemass
         }
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
+
+
+        return self.rocketpyElems
 
 @register_component('shockcord')
 class ShockCord(Subcomponent):
@@ -220,10 +239,19 @@ class ShockCord(Subcomponent):
         ('material', './material', str, 'Unknown'),
     ]
 
-    def getDictVals(self) -> dict:
-        return {
+    def getDictVals(self, element, parent) -> dict:
+        self.rocketpyElems = {
             f"shockCord_{self.id}_mass": self.overridemass
         }
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
+
+        return self.rocketpyElems
 
 @register_component('tubecoupler')
 class TubeCoupler(Subcomponent):
@@ -241,13 +269,24 @@ class TubeCoupler(Subcomponent):
         ('id', './id', str, 'none'),
     ]
 
-    def getDictVals(self) -> dict:
+
+    def getDictVals(self, element, parent) -> dict:
         density = int(float(self.coupler_density))
         alt_mass = density * math.pi * self.length * (self.outerradius ** 2 - (self.outerradius - self.thickness) ** 2)
-        return {
+
+        self.rocketpyElems = {
             f"coupler_{self.id}_mass": self.overridemass,
             f"coupler_{self.id}_altMass": alt_mass if self.overridemass == 0 else 0
         }
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
+
+        return self.rocketpyElems
 
 @register_component('parachute')
 class Parachute(Subcomponent):
@@ -272,18 +311,28 @@ class Parachute(Subcomponent):
         ('linematerial', './linematerial', str, 'Unknown'),
     ]
 
-    def getDictVals(self) -> dict:
+    def getDictVals(self, element, parent) -> dict:
         triggerVal = None
         if(self.deployevent == "ejection" or self.deployevent == "apogee"):
             triggerVal = "apogee"
         elif(self.deployevent == "altitude"):
             triggerVal = self.deployaltitude
-        return {
+
+        self.rocketpyElems = {
             f"parachute_{self.id}_cd": self.cd,
             f"parachute_{self.id}_trigger": triggerVal,
             f"parachute_{self.id}_lag": self.deploydelay,
             f"parachute_{self.id}_mass": self.overridemass
         }
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
+
+        return self.rocketpyElems
     
 
 @register_component('railbutton')
@@ -308,6 +357,8 @@ class RailButton(Subcomponent):
     ]
 
     def getDictVals(self) -> dict:
+        print("Hello railbutton here")
+        print(f"parent is {self.parent}")
         return {
             f"rail_{self.rail_id}_position": self.position,
             f"rail_{self.rail_id}_positionType": self.railbutton_positionType,
@@ -316,6 +367,29 @@ class RailButton(Subcomponent):
             f"rail_{self.rail_id}_count": self.instancecount,
             f"rail_{self.rail_id}_separation": self.instanceseparation
         }
+
+    def getDictVals(self, element, parent) -> dict:
+        print("Hello railbutton here")
+        print(f"parent is {self.parent}")
+
+        self.rocketpyElems = {
+            f"rail_{self.rail_id}_position": self.position,
+            f"rail_{self.rail_id}_positionType": self.railbutton_positionType,
+            f"rail_{self.rail_id}_angle": self.angleoffset,
+            f"rail_{self.rail_id}_mass": self.overridemass,
+            f"rail_{self.rail_id}_count": self.instancecount,
+            f"rail_{self.rail_id}_separation": self.instanceseparation
+        }
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
+
+        return self.rocketpyElems
+
     
 @register_component('motorconfiguration')
 class MotorConfig(Subcomponent):
@@ -323,7 +397,7 @@ class MotorConfig(Subcomponent):
         ('configid', './configid', str, "None"),
     ]
 
-    def getDictVals(self) -> dict:        
+    def getDictVals(self, element, parent) -> dict:        
         if hasattr(self, "motorconfiguration_isDefaultMotor"):
             return {
                 "motor_config_id": self.motorconfiguration_motorIDConfig,
@@ -347,10 +421,19 @@ class MassComponent(Subcomponent):
         ('masscomponenttype', './masscomponenttype', str, 'masscomponent'),
     ]
 
-    def getDictVals(self) -> dict:        
-        return {
-                f"addedMass_{self.id}": self.mass,
-            }
+    def getDictVals(self, element, parent) -> dict:
+        self.rocketpyElems = {
+            f"addedMass_{self.id}": self.mass,
+        }
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
+
+        return self.rocketpyElems
 
 @register_component('innertube')
 class InnerTube(Subcomponent):
@@ -371,10 +454,19 @@ class InnerTube(Subcomponent):
         ('clusterrotation', './clusterrotation', XMLComponent.get_float, 0.0),
     ]
 
-    def getDictVals(self) -> dict:        
-        return {
+    def getDictVals(self, element, parent) -> dict:
+        self.rocketpyElems = {
                 f"innerTube_{self.id}_mass": self.overridemass
             }
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
+
+        return self.rocketpyElems
 
 @register_component('trapezoidfinset')
 class TrapezoidFinSet(Subcomponent):
@@ -404,9 +496,9 @@ class TrapezoidFinSet(Subcomponent):
         ('height', './height', XMLComponent.get_float, 0.0),
     ]
 
-    def getDictVals(self) -> dict:
+    def getDictVals(self, element, parent) -> dict:
         print(f"Alright, the value is {self.trapezoidfinset_positionType}")
-        return {
+        self.rocketpyElems = {
             "fin_sweep_length": self.sweeplength,
             "fin_cant_angle": self.cant,
             "fin_span": self.height,
@@ -416,8 +508,53 @@ class TrapezoidFinSet(Subcomponent):
             "tip_chord": self.tipchord,
             "fin_height": self.height,
             "fin_position_version": self.trapezoidfinset_positionType,
-            "fin_mass": self.overridemass
+            "fin_mass": self.overridemass,
+            "fin_type": "trapezoidal"
         }
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
+
+        return self.rocketpyElems
+
+@register_component('freeformfinset')
+class FreeformFinSet(Subcomponent):
+    _FIELDS = [
+        ('instancecount', './instancecount', int, 1),
+        ('fincount', './fincount', int, 0),
+        ('position', './position', XMLComponent.get_float, 0.0),
+    ]
+
+    def getDictVals(self, element, parent) -> dict:
+        print(f"Alright, the value is {self.freeformfinset_positionType}")
+        return {
+            "fin_position": self.position,
+            "num_fins": self.fincount,
+            "fin_type": "freeform",
+            "fin_position_version": self.freeformfinset_positionType,
+        }
+
+    def getDictVals(self, element, parent) -> dict:
+        print(f"Alright, the value is {self.freeformfinset_positionType}")
+        self.rocketpyElems = {
+            "fin_position": self.position,
+            "num_fins": self.fincount,
+            "fin_type": "freeform",
+            "fin_position_version": self.freeformfinset_positionType,
+        }
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
+
+        return self.rocketpyElems
 
 @register_component('centeringring')
 class CenteringRing(Subcomponent):
@@ -437,10 +574,20 @@ class CenteringRing(Subcomponent):
         ('innerradius', './innerradius', XMLComponent.get_float, 0.0),
     ]
 
-    def getDictVals(self) -> dict:
-        return {
+    def getDictVals(self, element, parent) -> dict:
+        self.rocketpyElems = {
             f"centeringRing_{self.id}_mass": self.overridemass
         }    
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
+
+        return self.rocketpyElems
+
 
 @register_component('transition')
 class Bottail(Subcomponent):
@@ -451,8 +598,17 @@ class Bottail(Subcomponent):
         ('aftradius', './aftradius', XMLComponent.get_float, 0.0)
     ]
 
-    def getDictVals(self) -> dict:
-        return {
+    def getDictVals(self, element, parent) -> dict:
+        self.rocketpyElems = {
             "boattail_length": self.length,
             "boattail_bottom_radius": self.aftradius
-        }
+        } 
+        
+        for stage in self.subcomponents:
+            if stage is None:
+                print(f"THEY THIS ELEMENT DOESN'T EXIST! IT IS: {stage}")
+            else:
+                print(f"Element is: {stage.element}")
+                self.rocketpyElems.update(stage.getDictVals(stage.element, self))
+
+        return self.rocketpyElems
