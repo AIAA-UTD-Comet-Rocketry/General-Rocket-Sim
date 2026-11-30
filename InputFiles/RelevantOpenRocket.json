@@ -33,8 +33,8 @@
     "num_fins": 4,
     "fin_type": "freeform",
     "fin_position_version": "absolute",
-    "mass": 1.7121981869516147,
-    "points": [
+    "fin_mass": 1.7121981869516147,
+    "fin_points": [
         [
             0.0,
             0.0

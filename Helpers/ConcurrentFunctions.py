@@ -62,8 +62,11 @@ def RunFlight(numOfSims, initial_cpu_time):
 
         nose_cone = Sp25.add_nose(
             length = Parameters["nose_cone_length"], kind = Parameters["nose_cone_type"], position = 0)
-        fin_set = Sp25.add_trapezoidal_fins(n=Parameters["num_fins"], root_chord= Parameters["root_chord"], tip_chord=Parameters["tip_chord"], span=Parameters["fin_span"],
-            position = Parameters["fin_position"],cant_angle=Parameters["fin_cant_angle"], sweep_length=Parameters["fin_sweep_length"])
+        if(Parameters["fin_type"] == "freeform"):
+            Sp25.add_free_form_fins(n = Parameters["num_fins"], shape_points = Parameters["fin_points"], position = Parameters["fin_position"])
+        elif(Parameters["fin_type"] == "trapezoidal"):
+            Sp25.add_trapezoidal_fins(n=Parameters["num_fins"], root_chord= Parameters["root_chord"], tip_chord=Parameters["tip_chord"], span=Parameters["fin_span"],
+                position = Parameters["fin_position"],cant_angle=Parameters["fin_cant_angle"], sweep_length=Parameters["fin_sweep_length"])
         
         if(Parameters["has_bottail"]):
             boattail = Sp25.add_tail(top_radius = Parameters["rocket_radius"], bottom_radius = Parameters["bottail_bottom_radius"],length = Parameters["bottail_length"],position = Parameters["bottailPos"])

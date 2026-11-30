@@ -641,8 +641,8 @@ class FreeformFinSet(Subcomponent):
             "num_fins": self.fincount,
             "fin_type": "freeform",
             "fin_position_version": self.freeformfinset_positionType,
-            "mass": altMass,
-            "points": self.points
+            "fin_mass": altMass,
+            "fin_points": self.points
         }
 
         print(f"the number of finpoints is {len(self.finpoints)}")

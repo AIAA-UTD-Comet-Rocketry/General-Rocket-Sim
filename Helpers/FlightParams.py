@@ -96,6 +96,8 @@ Parameters["nose_cone_length"] = 0.813
 Parameters["nose_cone_type"] = "von karman"
 
 #fins
+Parameters["fin_type"] = "lvhaack"
+Parameters["fin_points"] = [[]]
 Parameters["fin_position"] = 2.78
 Parameters["fin_span"] = 0.216
 Parameters["root_chord"] =0.279
