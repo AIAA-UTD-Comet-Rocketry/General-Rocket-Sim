@@ -56,7 +56,7 @@ Parameters["env_file"] = None
 
 Parameters["base_pressure"] = 100440
 Parameters["fahrenheit_temp"] = 90
-Parameters["wind_u"] = 2.5
+Parameters["wind_u"] = 0
 Parameters["wind_v"] = 0
 
 # (year, month, day, hour)
@@ -219,14 +219,27 @@ Parameters["motor_density"] = Parameters["propellant_mass"]/Parameters["motor_vo
 #Parameters["motor_inertia_33"] = ((1/4)*Parameters["motor_dry_mass"]*(Parameters["grain_outer_radius"])**2) + (1/12)*Parameters["motor_dry_mass"]*(Parameters["motor_length"])**2
 Parameters["motor_inertia_33"] = 0.008
 
-_, _, points = motor.Motor.import_eng("../InputFiles/" + Parameters["motor_thrust_file"])
-points = np.asarray(points, dtype=float)
-_, unique_indices = np.unique(points[:, 0], return_index=True)
-points = points[np.sort(unique_indices)].tolist()
-interpolation_method = "linear"
-thrust = Function(points, "Time (s)", "Thrust (N)", interpolation_method, "zero")
-Parameters["impulse"] = thrust.integral(0, Parameters["burn_time"])
+def load_eng(path):
+    rows, header = [], None
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith(";"):
+                continue
+            if header is None:
+                header = line.split()
+                continue
+            t, F = line.split()[:2]
+            rows.append((float(t), float(F)))
+    return header, np.array(rows)
 
+
+header, curve = load_eng("../InputFiles/" + Parameters["motor_thrust_file"])  # or copy load_eng here
+curve = curve[curve[:, 0] <= Parameters["burn_time"]]
+_, idx = np.unique(curve[:, 0], return_index=True)
+curve = curve[np.sort(idx)]
+Parameters["thrust_curve"] = curve.tolist()
+Parameters["impulse"] = float(np.trapezoid(curve[:, 1], curve[:, 0]))
 print(f"Impulse is: {Parameters['impulse']}")
 
 if(Parameters["atmosphere_type"] == "custom_atmosphere" and Parameters["fetch_weather_data"]):

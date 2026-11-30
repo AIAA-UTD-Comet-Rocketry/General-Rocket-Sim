@@ -94,20 +94,19 @@ def RunFlight(numOfSims, initial_cpu_time):
 
             ox_tank = make_tank("Oxidizer tank", ox_liq, ox_gas, Parameters["oxidizer_mass"], Parameters["oxidizer_height"])
             fuel_tank = make_tank("Fuel tank", fuel_liq, fuel_gas, Parameters["fuel_mass"], Parameters["fuel_height"])
-
             
             MotorOne = LiquidMotor(
-                thrust_source = "../InputFiles/" + Parameters["motor_thrust_file"],
-                dry_mass=Parameters["motor_dry_mass"],
-                coordinate_system_orientation="combustion_chamber_to_nozzle",
+                thrust_source = Parameters["thrust_curve"],
+                dry_mass = Parameters["motor_dry_mass"],
+                coordinate_system_orientation = "combustion_chamber_to_nozzle",
                 burn_time = Parameters["burn_time"],
                 reshape_thrust_curve=(Parameters["burn_time"], Parameters["impulse"]),
-                dry_inertia=(Parameters["motor_inertia_11"], Parameters["motor_inertia_11"], Parameters["motor_inertia_33"]),
+                dry_inertia = (Parameters["motor_inertia_11"], Parameters["motor_inertia_11"], Parameters["motor_inertia_33"]),
                 nozzle_position = Parameters["nozzle_position"],
-                center_of_dry_mass_position= Parameters["center_of_dry_mass_within_motor"],
-                nozzle_radius = Parameters["nozzle_radius"]
+                center_of_dry_mass_position = Parameters["center_of_dry_mass_within_motor"],
+                nozzle_radius = Parameters["nozzle_radius"],
             )
-
+            
             MotorOne.add_tank(fuel_tank, position=Parameters["fuel_position"])
             MotorOne.add_tank(ox_tank, position=Parameters["oxidizer_position"])
 
@@ -147,6 +146,13 @@ def RunFlight(numOfSims, initial_cpu_time):
                 override_rocket_drag= Parameters["override_rocket_drag"],
                 name = "Air brakes",
             )
+
+        m0 = Sp25.total_mass(0)
+        print("Liftoff mass:", m0, "kg  | weight:", m0 * 9.81, "N")
+        print("Thrust at t=0.5s:", MotorOne.thrust(0.5), "N")
+        print("Max thrust:", MotorOne.max_thrust, "N")
+        print("Total impulse:", MotorOne.total_impulse, "N·s")
+        print("Avg thrust:", MotorOne.total_impulse / Parameters["burn_time"], "N")
 
         Sp25.add_motor(MotorOne, Parameters["motor_position"])
         

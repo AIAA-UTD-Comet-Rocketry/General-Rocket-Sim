@@ -1,3 +1,2 @@
-'Flight' object has no attribute 'apogee_x'
-{}
-Completed sim successfully. Total CPU time: 1.640625 s. Total wall time: 1.7547607421875 s
+
+Completed sim successfully. Total CPU time: 0.875 s. Total wall time: 0.9018616676330566 s
