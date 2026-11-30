@@ -1,3 +1,2 @@
 
-{}
-Completed sim successfully. Total CPU time: 1.21875 s. Total wall time: 1.2366743087768555 s
+Completed sim successfully. Total CPU time: 1.640625 s. Total wall time: 1.7547607421875 s

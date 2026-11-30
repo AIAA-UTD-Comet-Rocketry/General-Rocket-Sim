@@ -425,16 +425,14 @@ class RailButton(Subcomponent):
 
         railPos = self.position
 
-        if(f"rail_{self.rail_id}_positionType" == "top"):
-            railPos = self.parent.position + self.position
-
         self.rocketpyElems = {
             f"rail_{self.rail_id}_position": railPos,
             f"rail_{self.rail_id}_positionType": self.railbutton_positionType,
             f"rail_{self.rail_id}_angle": self.angleoffset,
             f"rail_{self.rail_id}_mass": self.overridemass,
             f"rail_{self.rail_id}_count": self.instancecount,
-            f"rail_{self.rail_id}_separation": self.instanceseparation
+            f"rail_{self.rail_id}_separation": self.instanceseparation,
+            f"rail_{self.rail_id}_bodytube_length": self.trueParent.length
         }
         
         for stage in self.subcomponents:

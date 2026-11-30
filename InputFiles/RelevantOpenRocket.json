@@ -76,11 +76,12 @@
     "rail_de41fab9-f907-40e6-8a6c-38b8318c7333_mass": 0.0,
     "rail_de41fab9-f907-40e6-8a6c-38b8318c7333_count": 2,
     "rail_de41fab9-f907-40e6-8a6c-38b8318c7333_separation": 1.3461999999999998,
+    "rail_de41fab9-f907-40e6-8a6c-38b8318c7333_bodytube_length": 2.1844,
     "rocket_length": 4.064,
     "rocket_mass": 19.54099468573902,
     "railbutton_angular_position": 150.00000000000003,
-    "upper_railbutton_position": 0.7619999999999989,
-    "lower_railbutton_position": 2.1081999999999987,
+    "upper_railbutton_position": 2.6415999999999986,
+    "lower_railbutton_position": 3.9877999999999982,
     "parachutes": {
         "4155d506-5603-4419-9517-7f6af850ce2e": {
             "lag": 0.0,

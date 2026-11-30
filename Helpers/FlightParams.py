@@ -66,28 +66,55 @@ Parameters["fetch_weather_data"] = False
 Parameters["generated_files_location"] = "../Output/"
 
 
-#motor
-Parameters["motor_dry_mass"] = 9.256236 - 4.403628
-Parameters["propellant_mass"] =  4.403628
+Parameters["motor_type"] = "liquid"
+
+Parameters["motor_dry_mass"] = 14
+Parameters["propellant_mass"] =  8.0869
+Parameters["motor_thrust_file"] = "ShitfuckIrec2027Motor.eng"
+Parameters["center_of_dry_mass_within_motor"] = 0.6
+Parameters["burn_time"] = 4.985
+Parameters["motor_length"] = 1.2192
+Parameters["motor_position"] = 4.064 - Parameters["motor_length"] + 0.1
+Parameters["nozzle_position"] = 1.1
+
+#solid motor
 Parameters["grain_inner_radius"] = .02
 Parameters["grain_outer_radius"] = 0.098044196 / 2
 Parameters["grain_height"] = 0.127
 Parameters["nozzle_radius"] = 0.098 / 2
 Parameters["throat_radius"] = .02286
-Parameters["nozzle_position"] = Parameters["grain_height"] * 4.25
 Parameters["grain_center_of_mass_position"] = 0
-Parameters["center_of_dry_mass_within_motor"] = 0
-Parameters["motor_thrust_file"] = "FUUUUCK.eng"
-Parameters["burn_time"] = 3.35
 Parameters["num_grains"] = 6
 Parameters["grain_separation"] = .003175
-Parameters["motor_position"] = 2.204 + .614/2
+
+#liquid motor
+Parameters["oxidizer_liquid"] = "LOX"
+Parameters["oxidizer_gas"] = "GOX"
+Parameters["fuel_liquid"] = "Ethanol"
+Parameters["fuel_gas"] = "Pressurant"
+
+Parameters["oxidizer_liquid_density"] = 1141
+Parameters["oxidizer_gas_density"] = 10
+Parameters["fuel_liquid_density"] = 789
+Parameters["fuel_gas_density"] = 10
+
+Parameters["tank_radius"] = 0.06
+
+OF = 1.3
+ullage = 1.05
+Parameters["oxidizer_mass"] = Parameters["propellant_mass"] * OF / (1 + OF)
+Parameters["oxidizer_height"] = Parameters["oxidizer_mass"] / Parameters["oxidizer_liquid_density"] / (np.pi * Parameters["tank_radius"]**2) * ullage
+Parameters["fuel_mass"] = Parameters["propellant_mass"] - Parameters["oxidizer_mass"]
+Parameters["fuel_height"] = Parameters["fuel_mass"] / Parameters["fuel_liquid_density"] / (np.pi * Parameters["tank_radius"]**2) * ullage
+
+Parameters["fuel_position"] = 0.25 + Parameters["fuel_height"] / 2
+Parameters["oxidizer_position"] = 0.25 + Parameters["fuel_height"] + Parameters["oxidizer_height"] / 2
 
 #rocket general
 Parameters["rocket_mass"] = 14.953
 Parameters["rocket_radius"] = 0.154686/2
 Parameters["rocket_length"] = 3.08
-Parameters["center_of_mass_without_motor"] = 1.62
+Parameters["center_of_mass_without_motor"] = 2.09
 Parameters["power_off_file"] = "2026IrecCdOff.csv"
 Parameters["power_on_file"] = "2026IrecCdOn.csv"
 
@@ -105,6 +132,7 @@ Parameters["tip_chord"] = 0.091
 Parameters["fin_cant_angle"] = 0
 Parameters["fin_sweep_length"] = 0.173
 Parameters["num_fins"] = 4
+
 
 #bottail
 if(Parameters["has_bottail"]):
@@ -183,7 +211,6 @@ Parameters["rocket_inertia_33"] = 0.60
 
 
 Parameters["total_motor_mass"] = Parameters["motor_dry_mass"] + Parameters["propellant_mass"]
-Parameters["motor_length"] = Parameters["grain_height"] * Parameters["num_grains"]
 # area = pi * r^2 * height
 Parameters["motor_volume"] = (((np.pi * Parameters["grain_outer_radius"] ** 2) - (np.pi * Parameters["grain_inner_radius"] ** 2)) * Parameters["motor_length"])
 #Parameters["motor_inertia_11"] = (1/12)*Parameters["motor_dry_mass"]*(Parameters["grain_outer_radius"])**2
@@ -191,7 +218,6 @@ Parameters["motor_inertia_11"] = 0.6
 Parameters["motor_density"] = Parameters["propellant_mass"]/Parameters["motor_volume"]
 #Parameters["motor_inertia_33"] = ((1/4)*Parameters["motor_dry_mass"]*(Parameters["grain_outer_radius"])**2) + (1/12)*Parameters["motor_dry_mass"]*(Parameters["motor_length"])**2
 Parameters["motor_inertia_33"] = 0.008
-Parameters["the_motor_center_of_dry_mass_position"] = Parameters["motor_position"]
 
 _, _, points = motor.Motor.import_eng("../InputFiles/" + Parameters["motor_thrust_file"])
 points = np.asarray(points, dtype=float)

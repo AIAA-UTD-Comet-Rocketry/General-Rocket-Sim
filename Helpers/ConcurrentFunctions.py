@@ -1,9 +1,24 @@
-from rocketpy import Environment, SolidMotor, Rocket, Flight
+import numpy as np
+from rocketpy import Environment, SolidMotor, Rocket, Flight, Fluid, LiquidMotor, CylindricalTank, MassFlowRateBasedTank
 from numpy.random import normal, choice
 from time import process_time
 import pandas as pd
 from Helpers.FlightParams import Parameters
 import logging
+
+def load_eng(path):
+    rows, header = [], None
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith(";"):
+                continue
+            if header is None:
+                header = line.split()
+                continue
+            t, F = line.split()[:2]
+            rows.append((float(t), float(F)))
+    return header, np.array(rows)
 
 # Configure logging
 def RunFlight(numOfSims, initial_cpu_time):
@@ -27,26 +42,75 @@ def RunFlight(numOfSims, initial_cpu_time):
         settings = Parameters["monte_carlo"].SetSampledValues(Parameters)
         start_time = process_time()
         # env.set_atmospheric_model(type=envParams["atmosphere_type"], temperature =envParams["temperature"])
-        MotorOne = SolidMotor(
-            thrust_source="../InputFiles/" + Parameters["motor_thrust_file"], #Thrustcurve.org Mike Haberer - Rock Sim, Also uploaded to Google
-            burn_time = Parameters["burn_time"],#Straight from thrustcurve.org
-            reshape_thrust_curve=(Parameters["burn_time"], Parameters["impulse"]),
-            nozzle_radius= Parameters["nozzle_radius"], # Part List
-            throat_radius= Parameters["throat_radius"], # Part List
-            grain_number=Parameters["num_grains"], #Based on cross-section
-            grain_separation= Parameters["grain_separation"], # Good
-            grain_density= Parameters["motor_density"], #Calculated mass of grain / volume of grain , for this i did - the core since it should be empty? not sure
-            grain_outer_radius= Parameters["grain_outer_radius"], # Good
-            grain_initial_inner_radius= Parameters["grain_inner_radius"], # Good
-            grain_initial_height= Parameters["grain_height"] , # Good
-            interpolation_method = "linear",
-            coordinate_system_orientation="combustion_chamber_to_nozzle",
-            nozzle_position = Parameters["nozzle_position"],#eyeballed
-            grains_center_of_mass_position= Parameters["grain_center_of_mass_position"],
-            dry_mass=Parameters["motor_dry_mass"], #kg thrustcurve
-            dry_inertia=(Parameters["motor_inertia_11"], Parameters["motor_inertia_11"], Parameters["motor_inertia_33"]), #based off drawing
-            center_of_dry_mass_position= Parameters["center_of_dry_mass_within_motor"],
-        )
+        if(Parameters["motor_type"] == "solid"):
+            MotorOne = SolidMotor(
+                thrust_source="../InputFiles/" + Parameters["motor_thrust_file"], #Thrustcurve.org Mike Haberer - Rock Sim, Also uploaded to Google
+                burn_time = Parameters["burn_time"],#Straight from thrustcurve.org
+                reshape_thrust_curve=(Parameters["burn_time"], Parameters["impulse"]),
+                nozzle_radius= Parameters["nozzle_radius"], # Part List
+                throat_radius= Parameters["throat_radius"], # Part List
+                grain_number=Parameters["num_grains"], #Based on cross-section
+                grain_separation= Parameters["grain_separation"], # Good
+                grain_density= Parameters["motor_density"], #Calculated mass of grain / volume of grain , for this i did - the core since it should be empty? not sure
+                grain_outer_radius= Parameters["grain_outer_radius"], # Good
+                grain_initial_inner_radius= Parameters["grain_inner_radius"], # Good
+                grain_initial_height= Parameters["grain_height"] , # Good
+                interpolation_method = "linear",
+                coordinate_system_orientation="combustion_chamber_to_nozzle",
+                nozzle_position = Parameters["nozzle_position"],#eyeballed
+                grains_center_of_mass_position= Parameters["grain_center_of_mass_position"],
+                dry_mass=Parameters["motor_dry_mass"], #kg thrustcurve
+                dry_inertia=(Parameters["motor_inertia_11"], Parameters["motor_inertia_11"], Parameters["motor_inertia_33"]), #based off drawing
+                center_of_dry_mass_position= Parameters["center_of_dry_mass_within_motor"],
+            )
+        else:
+            header, curve = load_eng("../InputFiles/" + Parameters["motor_thrust_file"])
+            t_arr, F_arr = curve[:, 0], curve[:, 1]
+            
+            ox_liq = Fluid(Parameters["oxidizer_liquid"], Parameters["oxidizer_liquid_density"])
+            ox_gas = Fluid(Parameters["oxidizer_gas"], Parameters["oxidizer_gas_density"])
+            fuel_liq = Fluid(Parameters["fuel_liquid"], Parameters["fuel_liquid_density"])
+            fuel_gas = Fluid(Parameters["fuel_gas"], Parameters["fuel_gas_density"])
+
+            # Propellant flow follows the thrust curve (flow ~ thrust / total impulse)
+            def mdot(mass):
+                return lambda t: mass * np.interp(t, t_arr, F_arr) / Parameters["impulse"]
+
+            # Pressurant gas flows in to fill the volume the liquid leaves, so the tank stays full.
+            def make_tank(name, liq, gas, liq_mass, height):
+                geom = CylindricalTank(Parameters["tank_radius"], height, spherical_caps=False)
+                tank_vol = np.pi * Parameters["tank_radius"]**2 * height
+                liq_vol = liq_mass / liq.density
+                gas_mass0 = (tank_vol - liq_vol) * gas.density * 0.99   # 0.99 avoids float overfill
+                liq_out = mdot(liq_mass)
+                gas_in = lambda t: liq_out(t) / liq.density * gas.density
+                return MassFlowRateBasedTank(
+                    name=name, geometry=geom, flux_time=(0, Parameters["burn_time"]),
+                    initial_liquid_mass=liq_mass, initial_gas_mass=gas_mass0,
+                    liquid_mass_flow_rate_in=0, liquid_mass_flow_rate_out=liq_out,
+                    gas_mass_flow_rate_in=gas_in, gas_mass_flow_rate_out=0,
+                    liquid=liq, gas=gas,
+                )
+
+            ox_tank = make_tank("Oxidizer tank", ox_liq, ox_gas, Parameters["oxidizer_mass"], Parameters["oxidizer_height"])
+            fuel_tank = make_tank("Fuel tank", fuel_liq, fuel_gas, Parameters["fuel_mass"], Parameters["fuel_height"])
+
+            
+            MotorOne = LiquidMotor(
+                thrust_source = "../InputFiles/" + Parameters["motor_thrust_file"],
+                dry_mass=Parameters["motor_dry_mass"],
+                coordinate_system_orientation="combustion_chamber_to_nozzle",
+                burn_time = Parameters["burn_time"],
+                reshape_thrust_curve=(Parameters["burn_time"], Parameters["impulse"]),
+                dry_inertia=(Parameters["motor_inertia_11"], Parameters["motor_inertia_11"], Parameters["motor_inertia_33"]),
+                nozzle_position = Parameters["nozzle_position"],
+                center_of_dry_mass_position= Parameters["center_of_dry_mass_within_motor"],
+                nozzle_radius = Parameters["nozzle_radius"]
+            )
+
+            MotorOne.add_tank(fuel_tank, position=Parameters["fuel_position"])
+            MotorOne.add_tank(ox_tank, position=Parameters["oxidizer_position"])
+
         #Pretty Much done except grain density and maybe nozz)le position
 
         Sp25 = Rocket(

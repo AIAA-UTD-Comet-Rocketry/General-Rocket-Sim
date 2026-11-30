@@ -1,3 +1,2 @@
 
-{'out_of_rail_time': 0.22862462062468308, 'out_of_rail_velocity': np.float64(19.82128018858818), 'max_velocity': np.float64(300.9961434294317), 'apogee_time': np.float64(23.456671142253374), 'apogee_altitude': np.float64(2947.480080445848), 'apogee_x': np.float64(-849.6812225596744), 'apogee_y': np.float64(0.6838308608340387), 'initial_static_margin': np.float64(8.043375832720429), 'out_of_rail_static_margin': np.float64(8.082517603550718), 'out_of_rail_stability_margin': np.float64(8.083670471830375), 'execution_time': 1.203125, 'impact_x': np.float64(-485.90158073282174), 'impact_y': np.float64(0.73183453995755)}
-Completed sim successfully. Total CPU time: 1.21875 s. Total wall time: 1.2366743087768555 s
+Completed sim successfully. Total CPU time: 1.640625 s. Total wall time: 1.7547607421875 s
