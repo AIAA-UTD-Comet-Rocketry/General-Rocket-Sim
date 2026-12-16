@@ -1,10 +1,11 @@
 # concurrently being updating LQR model
 # I just have basic implementation so far
 # with inputed values to simplify stuff
+# wasn't tracking equilirbium ->to be fixed
 
 # TODO: replace toy plant with rocket dynamics,
 #  account for natural airbrakes: vertical channel model,
-#  Replace A and B: use a function to compute,
+#  Replace A and B: use a function to compute,<-
 #  fix closed loop bugs,
 #  Acuator constraints,
 #  target apogee goal,
@@ -224,13 +225,18 @@ class LQR(Airbrake):
     # so our setting point curly x (~x) will approach zero for steady state system
     # so x becomes xd : dotted x = (A-BK)x-(A-BK)xd <--closed loop system simulation
     #                               Acl     Bcl
-    Acl = A - np.matmul(B, K)  # Acl = A - BK
-    Bcl = np.matmul(B, K)  # Bcl = -(A - BK)
+    A_cl = A - np.matmul(B, K)  # Acl = A - BK
+    B_cl = np.matmul(B, K)  # Bcl = -(A - BK)
     # Dcl = np.array([[0, 0]])  # our x = Ax + Bu -> y = Cx + Du
-    Dcl = np.zeros((C.shape[0], xd.shape[0]))
+    D_cl = np.zeros((C.shape[0], xd.shape[0]))
+
+    # to track equilibrium we need to  input forward input on feedback
+    B_aug = np.hstack((B_cl, B)) # hstack to place Bcl and B into one state-space a
+                                 # s
+    D_aug = np.zeros((C.shape[0], 3))
 
     # defining our new state space
-    sys_state_space_cl = creating_state_space(Acl, Bcl, C, Dcl)  # which has our state equation
+    sys_state_space_cl = creating_state_space(A_cl, B_cl, C, D_cl)  # which has our state equation
 
     # defining time vectors for our simulation
     time_vector = np.linspace(start_time, end_time, number_samples)

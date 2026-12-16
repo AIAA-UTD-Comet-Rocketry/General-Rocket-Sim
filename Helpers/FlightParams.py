@@ -11,6 +11,7 @@ from rocketpy.motors import motor
 import numpy as np
 import pandas as pd
 from Helpers.GetWeatherData import GetWeatherData
+from Helpers.LQR_model import LQR # adding lqr class
 
 # HERE ARE THE VARIABLES YOU WILL HAVE TO CHANGE
 
@@ -125,7 +126,7 @@ Parameters["heading"] = 240
 Parameters["rail_length"] = 4.19
 
 #airbrakes
-Parameters["using_airbrakes"] = True
+Parameters["using_airbrakes"] = False
 
 if(Parameters["using_airbrakes"]):
     Parameters["air_brake_drag"] = "../InputFiles/AirbrakeDrag.csv"
@@ -133,7 +134,8 @@ if(Parameters["using_airbrakes"]):
     Parameters["airbrake_clamp"] = True
     Parameters["override_rocket_drag"] = True
     Parameters["airbrake_area"] = 2 # in meters
-    Parameters["airbrake_policy"] = LookupTable(Parameters["burn_time"])
+    # Parameters["airbrake_policy"] = LookupTable(Parameters["burn_time"])
+    Parameters["airbrake_policy"] = LQR(Parameters["burn_time"]) #me alter
 
 
 Parameters["parachutes"] = {}
